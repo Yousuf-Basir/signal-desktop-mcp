@@ -1,6 +1,19 @@
-# Signalbot Codex Plugin
+# Signalbot Plugin
 
-Signalbot lets Codex read your local Signal Desktop conversations through a local MCP server, then summarize, filter, or draft replies using the message context.
+Signalbot lets Codex or Claude Code read your local Signal Desktop conversations through a local MCP server, then summarize, filter, or draft replies using the message context.
+
+The folder holds one plugin with two manifests:
+
+| Agent | Manifest | MCP config |
+|---|---|---|
+| Codex | `.codex-plugin/plugin.json` | `./.mcp.json` (`cwd: "."` + relative arg) |
+| Claude Code | `.claude-plugin/plugin.json` | inline, using `${CLAUDE_PLUGIN_ROOT}` |
+
+Both point at `mcp/bootstrap.py` and share `runtime/`, `skills/`, and `requirements.txt`.
+Claude Code's manifest declares its MCP server inline, so the Codex `.mcp.json` is not
+also loaded and the two never collide.
+
+See the repository README for Claude Code install commands.
 
 The plugin reads Signal Desktop's local encrypted database as your Windows user, copies it to a temp file, opens the copy read-only, and writes exported results to a user-local output folder.
 

@@ -62,6 +62,15 @@ def main() -> None:
         sys.exit(1)
 
     os.environ["PYTHONIOENCODING"] = "utf-8"
+
+    if os.name == "nt":
+        # Windows has no real exec. os.execv terminates this process and starts a
+        # separate one, so an MCP client that spawned us sees its child exit and
+        # treats the server as dead (Claude Code reports a connection timeout).
+        # Stay alive as a thin parent instead; subprocess inherits our stdio, so
+        # the client still talks to the server directly.
+        sys.exit(subprocess.run([str(python_path), str(SERVER)]).returncode)
+
     os.execv(str(python_path), [str(python_path), str(SERVER)])
 
 

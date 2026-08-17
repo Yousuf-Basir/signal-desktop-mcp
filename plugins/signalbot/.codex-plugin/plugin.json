@@ -1,6 +1,6 @@
 {
   "name": "signalbot",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Read and summarize local Signal Desktop conversations through a local MCP server.",
   "author": {
     "name": "Yousuf"
