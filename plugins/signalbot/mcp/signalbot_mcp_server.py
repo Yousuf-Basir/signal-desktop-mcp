@@ -454,13 +454,19 @@ def handle_request(request: dict[str, Any]) -> dict[str, Any] | None:
                 {
                     "protocolVersion": "2024-11-05",
                     "capabilities": {"tools": {}},
-                    "serverInfo": {"name": "signalbot", "version": "0.1.2"},
+                    "serverInfo": {"name": "signalbot", "version": "0.1.3"},
                 },
                 request_id,
             )
 
-        if method == "notifications/initialized":
+        # Notifications carry no id. Answering one — even with an error — is a
+        # protocol violation, and stricter clients drop the connection over it.
+        if method.startswith("notifications/") or request_id is None:
             return None
+
+        # Some clients health-check an idle connection with ping.
+        if method == "ping":
+            return json_response({}, request_id)
 
         if method == "tools/list":
             return json_response(
