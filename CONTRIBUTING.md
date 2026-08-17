@@ -1,18 +1,18 @@
-# Contributing to Signalbot
+# Contributing to Signal Desktop MCP
 
 ## The one architectural rule
 
 **Shared code stays shared. Only manifests are host-specific.**
 
-Signalbot supports several AI agent hosts. Each has its own plugin format, and
+Signal Desktop MCP supports several AI agent hosts. Each has its own plugin format, and
 that is the *only* thing that should ever be duplicated per host.
 
 | Shared by every agent | Host-specific |
 |---|---|
-| `plugins/signalbot/mcp/` — MCP server + bootstrap | `plugins/signalbot/.codex-plugin/`, `plugins/signalbot/.mcp.json` |
-| `plugins/signalbot/runtime/` — Signal DB, export, transcripts | `plugins/signalbot/.claude-plugin/` |
-| `plugins/signalbot/skills/signalbot/SKILL.md` — usage guide | `.agents/plugins/marketplace.json` (Codex) |
-| `plugins/signalbot/requirements.txt` | `.claude-plugin/marketplace.json` (Claude) |
+| `plugins/signal-desktop-mcp/mcp/` — MCP server + bootstrap | `plugins/signal-desktop-mcp/.codex-plugin/`, `plugins/signal-desktop-mcp/.mcp.json` |
+| `plugins/signal-desktop-mcp/runtime/` — Signal DB, export, transcripts | `plugins/signal-desktop-mcp/.claude-plugin/` |
+| `plugins/signal-desktop-mcp/skills/signal/SKILL.md` — usage guide | `.agents/plugins/marketplace.json` (Codex) |
+| `plugins/signal-desktop-mcp/requirements.txt` | `.claude-plugin/marketplace.json` (Claude) |
 | `AGENTS.md` — cross-agent instructions | |
 
 If you catch yourself copying the server, the runtime, or the skill so one host
@@ -24,7 +24,7 @@ The skill is deliberately written without naming any vendor. Don't reintroduce
 ## Adding support for another host
 
 1. Add that host's manifest, and nothing else.
-2. Point it at `plugins/signalbot/mcp/bootstrap.py`, using whatever absolute-path
+2. Point it at `plugins/signal-desktop-mcp/mcp/bootstrap.py`, using whatever absolute-path
    mechanism the host provides. Do not rely on the working directory — hosts
    disagree about what it is.
 3. If the host has no plugin format, it needs no code at all: it is a plain
@@ -57,7 +57,7 @@ git config core.hooksPath scripts/hooks
 ```
 
 - **pre-commit** bumps the patch version when anything under
-  `plugins/signalbot/` is committed, and folds it into the same commit.
+  `plugins/signal-desktop-mcp/` is committed, and folds it into the same commit.
   Docs-only and CI-only commits are left alone.
 - **pre-push** refuses to push if the versions disagree.
 
@@ -65,10 +65,10 @@ Amending needs the escape hatch, since a hook cannot tell an amend from a fresh
 commit and would bump twice:
 
 ```bash
-SIGNALBOT_SKIP_BUMP=1 git commit --amend
+SKIP_VERSION_BUMP=1 git commit --amend
 ```
 
-Turn it off entirely with `git config signalbot.autobump false`.
+Turn it off entirely with `git config signalmcp.autobump false`.
 
 ## Testing a change
 
@@ -76,7 +76,7 @@ There is no test suite yet. At minimum, drive the server directly and confirm it
 still completes a handshake and a tool call:
 
 ```bash
-printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"t","version":"1"}}}' '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' | python plugins/signalbot/mcp/bootstrap.py
+printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"t","version":"1"}}}' '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' | python plugins/signal-desktop-mcp/mcp/bootstrap.py
 ```
 
 Then install it in at least one host and call a tool for real. A server that
@@ -85,10 +85,10 @@ stdin, which hides whole classes of process and buffering bugs.
 
 ## Platform notes
 
-Signalbot is **Windows-only** today: it decrypts Signal Desktop's SQLCipher
+Signal Desktop MCP is **Windows-only** today: it decrypts Signal Desktop's SQLCipher
 database using the Windows DPAPI key from the current user session. Porting to
 macOS or Linux means replacing `dpapi_unprotect` and the key derivation in
-`plugins/signalbot/runtime/export_conversations.py`; nothing above that layer
+`plugins/signal-desktop-mcp/runtime/export_conversations.py`; nothing above that layer
 should need to change.
 
 `mcp/bootstrap.py` deliberately avoids `os.execv` on Windows. Windows has no

@@ -1,5 +1,5 @@
 {
-  "name": "signalbot",
+  "name": "signal-desktop-mcp",
   "description": "Local Signal Desktop message access for AI agents, via a stdio MCP server.",
   "owner": {
     "name": "Yousuf-Basir",
@@ -7,12 +7,12 @@
   },
   "plugins": [
     {
-      "name": "signalbot",
-      "displayName": "Signalbot",
+      "name": "signal-desktop-mcp",
+      "displayName": "Signal Desktop MCP",
       "description": "Read and summarize local Signal Desktop conversations through a local MCP server.",
-      "version": "0.1.3",
+      "version": "0.2.0",
       "category": "productivity",
-      "source": "./plugins/signalbot"
+      "source": "./plugins/signal-desktop-mcp"
     }
   ]
 }

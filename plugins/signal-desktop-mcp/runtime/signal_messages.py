@@ -11,7 +11,7 @@ from typing import Any
 import export_conversations as signal_db
 
 
-DEFAULT_OUTPUT_DIR = Path(os.environ.get("SIGNALBOT_OUTPUT_DIR", Path(os.environ["LOCALAPPDATA"]) / "SignalbotCodex"))
+DEFAULT_OUTPUT_DIR = Path(os.environ.get("SIGNAL_MCP_OUTPUT_DIR", Path(os.environ["LOCALAPPDATA"]) / "SignalDesktopMCP"))
 DEFAULT_MESSAGES_OUTPUT = DEFAULT_OUTPUT_DIR / "messages.json"
 
 

@@ -32,9 +32,9 @@ if hasattr(sys.stderr, "reconfigure"):
     sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 
 
-OUTPUT_DIR = Path(os.environ.get("SIGNALBOT_OUTPUT_DIR", Path(os.environ["LOCALAPPDATA"]) / "SignalbotCodex"))
+OUTPUT_DIR = Path(os.environ.get("SIGNAL_MCP_OUTPUT_DIR", Path(os.environ["LOCALAPPDATA"]) / "SignalDesktopMCP"))
 TRANSCRIPT_OUTPUT = OUTPUT_DIR / "messages_transcript.txt"
-LOG_FILE = OUTPUT_DIR / "signalbot.log"
+LOG_FILE = OUTPUT_DIR / "signal-mcp.log"
 
 
 def log_event(event: str, **details: Any) -> None:
@@ -392,7 +392,7 @@ def render_current_transcript(arguments: dict[str, Any]) -> dict[str, Any]:
 
 
 TOOLS: dict[str, dict[str, Any]] = {
-    "signalbot_list_recent_conversations": {
+    "signal_list_recent_conversations": {
         "description": "List the most recent Signal Desktop conversations with display names and ids.",
         "inputSchema": {
             "type": "object",
@@ -400,7 +400,7 @@ TOOLS: dict[str, dict[str, Any]] = {
         },
         "handler": list_recent_conversations,
     },
-    "signalbot_get_messages": {
+    "signal_get_messages": {
         "description": "Fetch Signal messages by conversation name/id and timeframe, optionally filtering by sender or messages mentioning the user.",
         "inputSchema": {
             "type": "object",
@@ -417,7 +417,7 @@ TOOLS: dict[str, dict[str, Any]] = {
         },
         "handler": get_messages,
     },
-    "signalbot_search_messages": {
+    "signal_search_messages": {
         "description": "Search multiple Signal conversations by people, timeframe, and mentions. Useful when the user asks what a person asked without naming one conversation.",
         "inputSchema": {
             "type": "object",
@@ -433,7 +433,7 @@ TOOLS: dict[str, dict[str, Any]] = {
         },
         "handler": search_messages,
     },
-    "signalbot_render_current_transcript": {
+    "signal_render_current_transcript": {
         "description": "Render the current messages.json file into a human-readable transcript.",
         "inputSchema": {
             "type": "object",
@@ -454,7 +454,7 @@ def handle_request(request: dict[str, Any]) -> dict[str, Any] | None:
                 {
                     "protocolVersion": "2024-11-05",
                     "capabilities": {"tools": {}},
-                    "serverInfo": {"name": "signalbot", "version": "0.1.3"},
+                    "serverInfo": {"name": "signal", "version": "0.2.0"},
                 },
                 request_id,
             )

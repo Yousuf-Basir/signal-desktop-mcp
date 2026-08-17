@@ -9,19 +9,19 @@
 #
 # Enable with:  git config core.hooksPath scripts/hooks
 #
-# Skip once:    SIGNALBOT_SKIP_BUMP=1 git commit ...
-# Always skip:  git config signalbot.autobump false
+# Skip once:    SKIP_VERSION_BUMP=1 git commit ...
+# Always skip:  git config signalmcp.autobump false
 #
 # Use the skip when amending, since a hook cannot tell an amend from a new
 # commit and would bump a second time.
 
 set -e
 
-if [ "$SIGNALBOT_SKIP_BUMP" = "1" ]; then
+if [ "$SKIP_VERSION_BUMP" = "1" ]; then
     exit 0
 fi
 
-if [ "$(git config --get signalbot.autobump)" = "false" ]; then
+if [ "$(git config --get signalmcp.autobump)" = "false" ]; then
     exit 0
 fi
 
@@ -42,12 +42,12 @@ STAGED=$(git diff --cached --name-only --diff-filter=ACMR)
 
 # Only content that hosts actually package is worth a release. Docs, CI config
 # and the scripts themselves are not cached by any plugin host.
-if ! printf '%s\n' "$STAGED" | grep -q '^plugins/signalbot/'; then
+if ! printf '%s\n' "$STAGED" | grep -q '^plugins/signal-desktop-mcp/'; then
     exit 0
 fi
 
 # A commit that only touches the plugin README ships no code either.
-if [ -z "$(printf '%s\n' "$STAGED" | grep '^plugins/signalbot/' | grep -v '^plugins/signalbot/README.md$')" ]; then
+if [ -z "$(printf '%s\n' "$STAGED" | grep '^plugins/signal-desktop-mcp/' | grep -v '^plugins/signal-desktop-mcp/README.md$')" ]; then
     exit 0
 fi
 
@@ -60,8 +60,8 @@ fi
 
 git add VERSION \
     .claude-plugin/marketplace.json \
-    plugins/signalbot/.claude-plugin/plugin.json \
-    plugins/signalbot/.codex-plugin/plugin.json \
-    plugins/signalbot/mcp/signalbot_mcp_server.py
+    plugins/signal-desktop-mcp/.claude-plugin/plugin.json \
+    plugins/signal-desktop-mcp/.codex-plugin/plugin.json \
+    plugins/signal-desktop-mcp/mcp/server.py
 
 "$PYTHON" scripts/bump_version.py --check

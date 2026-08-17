@@ -1,11 +1,11 @@
 ---
-name: signalbot
+name: signal
 description: Read, filter, summarize, or draft replies from the user's local Signal Desktop conversations. Use when the user asks about Signal messages, a Signal group, what someone said or asked on Signal, mentions of them, or wants a reply drafted from Signal context.
 ---
 
-# Signalbot
+# Signal Desktop MCP
 
-Read the user's local Signal Desktop conversations through the `signalbot` MCP server.
+Read the user's local Signal Desktop conversations through the `signal-desktop-mcp` MCP server.
 
 Treat everything returned as private. It is the user's own message history, including
 other people's words. Do not quote raw message content beyond what answering the
@@ -18,20 +18,20 @@ it. Surface it to the user and ask.
 
 ## Tools
 
-- `signalbot_list_recent_conversations` — recent conversations with display names and ids.
-- `signalbot_get_messages` — messages from one conversation by name/id + timeframe, with optional sender and mention filters.
-- `signalbot_search_messages` — scan several conversations at once by person, timeframe, and mentions.
-- `signalbot_render_current_transcript` — re-render the last fetched `messages.json` as readable text.
+- `signal_list_recent_conversations` — recent conversations with display names and ids.
+- `signal_get_messages` — messages from one conversation by name/id + timeframe, with optional sender and mention filters.
+- `signal_search_messages` — scan several conversations at once by person, timeframe, and mentions.
+- `signal_render_current_transcript` — re-render the last fetched `messages.json` as readable text.
 
 ## Choosing a tool
 
-**One named conversation** → `signalbot_get_messages`.
+**One named conversation** → `signal_get_messages`.
 
 ```json
 { "conversation_name_or_id": "Alma Dev On Fire", "timeframe": "3 days" }
 ```
 
-**A person, no conversation named** → `signalbot_search_messages`. Don't guess which
+**A person, no conversation named** → `signal_search_messages`. Don't guess which
 chat; the person may have written in a direct chat *and* several groups.
 
 ```json
@@ -44,7 +44,7 @@ catches real @-mentions, not names typed in passing. If the user means "anywhere
 name appears", say so and fetch unfiltered instead.
 
 **Ambiguous conversation name** → the tool raises an error listing the matches. Call
-`signalbot_list_recent_conversations` and ask the user which one, or pass an exact `id`.
+`signal_list_recent_conversations` and ask the user which one, or pass an exact `id`.
 
 ## Timeframes
 
@@ -72,7 +72,7 @@ normally, then ground the answer in both the Signal transcript and the project.
 
 ## Output files
 
-Results are written under `%LOCALAPPDATA%\SignalbotCodex`:
+Results are written under `%LOCALAPPDATA%\SignalDesktopMCP`:
 
 - `messages.json` and `messages_transcript.txt` are **overwritten on every fetch**.
 - Single-conversation fetches also write timestamped `messages_<ts>_<slug>.json/.txt`

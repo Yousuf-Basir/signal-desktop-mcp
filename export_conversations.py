@@ -99,7 +99,7 @@ def copy_database(signal_dir: Path) -> Path:
     if not db_path.exists():
         raise FileNotFoundError(f"Signal database not found: {db_path}")
 
-    temp_dir = Path(tempfile.mkdtemp(prefix="signalbot_"))
+    temp_dir = Path(tempfile.mkdtemp(prefix="signal_"))
     copied = temp_dir / "db.sqlite"
     shutil.copy2(db_path, copied)
     return copied

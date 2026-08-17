@@ -18,7 +18,7 @@ import sqlcipher3
 
 
 DEFAULT_SIGNAL_DIR = Path(os.environ["APPDATA"]) / "Signal"
-DEFAULT_OUTPUT_DIR = Path(os.environ.get("SIGNALBOT_OUTPUT_DIR", Path(os.environ["LOCALAPPDATA"]) / "SignalbotCodex"))
+DEFAULT_OUTPUT_DIR = Path(os.environ.get("SIGNAL_MCP_OUTPUT_DIR", Path(os.environ["LOCALAPPDATA"]) / "SignalDesktopMCP"))
 DEFAULT_OUTPUT = DEFAULT_OUTPUT_DIR / "conversations.json"
 
 
@@ -100,7 +100,7 @@ def copy_database(signal_dir: Path) -> Path:
     if not db_path.exists():
         raise FileNotFoundError(f"Signal database not found: {db_path}")
 
-    temp_dir = Path(tempfile.mkdtemp(prefix="signalbot_"))
+    temp_dir = Path(tempfile.mkdtemp(prefix="signal_"))
     copied = temp_dir / "db.sqlite"
     shutil.copy2(db_path, copied)
     return copied

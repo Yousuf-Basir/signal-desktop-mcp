@@ -1,6 +1,6 @@
-# Signalbot Plugin
+# Signal Desktop MCP Plugin
 
-Signalbot lets Codex or Claude Code read your local Signal Desktop conversations through a local MCP server, then summarize, filter, or draft replies using the message context.
+Signal Desktop MCP lets Codex or Claude Code read your local Signal Desktop conversations through a local MCP server, then summarize, filter, or draft replies using the message context.
 
 The folder holds one plugin with two manifests:
 
@@ -20,14 +20,14 @@ The plugin reads Signal Desktop's local encrypted database as your Windows user,
 By default on Windows, outputs are written under:
 
 ```text
-%LOCALAPPDATA%\SignalbotCodex
+%LOCALAPPDATA%\SignalDesktopMCP
 ```
 
 The main output files are:
 
 - `messages.json`
 - `messages_transcript.txt`
-- `signalbot.log`
+- `signal-mcp.log`
 
 The latest `messages.json` and `messages_transcript.txt` files are overwritten each time messages are fetched.
 Single-conversation fetches also write timestamped request-scoped files by default, and multi-conversation searches write timestamped `search_*.json` files.
@@ -36,14 +36,14 @@ Single-conversation fetches also write timestamped request-scoped files by defau
 
 MCP tools:
 
-- `signalbot_list_recent_conversations`
-- `signalbot_get_messages`
-- `signalbot_search_messages`
-- `signalbot_render_current_transcript`
+- `signal_list_recent_conversations`
+- `signal_get_messages`
+- `signal_search_messages`
+- `signal_render_current_transcript`
 
 Codex skill:
 
-- `signalbot`: tells Codex when and how to use these tools for Signal message tasks.
+- `signal-desktop-mcp`: tells Codex when and how to use these tools for Signal message tasks.
 
 ## Example Prompts
 
@@ -65,7 +65,7 @@ List my recent Signal conversations.
 
 ## Tool Behavior
 
-`signalbot_get_messages` accepts:
+`signal_get_messages` accepts:
 
 - `conversation_name_or_id`: group/person name or exact Signal conversation id
 - `timeframe`: examples include `6h`, `12 hours`, `3 days`, `yesterday`
@@ -87,7 +87,7 @@ The tool returns:
 - preserved request-scoped output paths when enabled
 - human-readable transcript text
 
-`signalbot_search_messages` accepts:
+`signal_search_messages` accepts:
 
 - `conversation_names_or_ids`: optional list of conversations to scan
 - `sender_names`: optional list of participant names, such as `Yann` or `Shakil`
@@ -102,27 +102,27 @@ Use this tool for prompts like "what did Yann and Shakil ask me in the last 5 da
 Public repository:
 
 ```text
-https://github.com/Yousuf-Basir/signalbot
+https://github.com/Yousuf-Basir/signal-desktop-mcp
 ```
 
 Git clone URL:
 
 ```text
-https://github.com/Yousuf-Basir/signalbot.git
+https://github.com/Yousuf-Basir/signal-desktop-mcp.git
 ```
 
 In Codex, open **Add plugin marketplace** and use:
 
 ```text
 Source:
-Yousuf-Basir/signalbot
+Yousuf-Basir/signal-desktop-mcp
 
 Git ref:
 main
 
 Sparse paths:
 .agents/plugins
-plugins/signalbot
+plugins/signal-desktop-mcp
 ```
 
 This lets Codex load the marketplace directly from GitHub. Users do not need to clone the repository manually.
@@ -130,14 +130,14 @@ This lets Codex load the marketplace directly from GitHub. Users do not need to 
 The GitHub marketplace entry points to:
 
 ```text
-plugins/signalbot
+plugins/signal-desktop-mcp
 ```
 
 The plugin is self-contained: its MCP server, runtime code, skill, and Python requirements all live inside the plugin folder.
 
 ## Requirements
 
-Signalbot currently targets Windows Signal Desktop because it uses the current Windows user session to decrypt Signal Desktop's local database.
+Signal Desktop MCP currently targets Windows Signal Desktop because it uses the current Windows user session to decrypt Signal Desktop's local database.
 
 Users need:
 
@@ -151,7 +151,7 @@ On first MCP startup, the plugin runs:
 python ./mcp/bootstrap.py
 ```
 
-That bootstrap creates a plugin-local `.venv` and installs `plugins/signalbot/requirements.txt`.
+That bootstrap creates a plugin-local `.venv` and installs `plugins/signal-desktop-mcp/requirements.txt`.
 
 The plugin expects Signal Desktop data to exist on the same Windows user account at:
 
@@ -164,7 +164,7 @@ The plugin expects Signal Desktop data to exist on the same Windows user account
 If you clone the repository manually, this plugin lives at:
 
 ```text
-<repo-root>\plugins\signalbot
+<repo-root>\plugins\signal-desktop-mcp
 ```
 
 The repo-local marketplace file is:
@@ -173,7 +173,7 @@ The repo-local marketplace file is:
 <repo-root>\.agents\plugins\marketplace.json
 ```
 
-In Codex, add/install the `signalbot` plugin from that local marketplace. After enabling it, ask Codex natural-language Signal questions like the examples above.
+In Codex, add/install the `signal-desktop-mcp` plugin from that local marketplace. After enabling it, ask Codex natural-language Signal questions like the examples above.
 
 If Codex asks for the marketplace file path, use:
 
@@ -184,11 +184,11 @@ If Codex asks for the marketplace file path, use:
 If Codex asks for the plugin folder path directly, use:
 
 ```text
-<repo-root>\plugins\signalbot
+<repo-root>\plugins\signal-desktop-mcp
 ```
 
 ## Privacy Notes
 
-Signalbot runs locally. It does not call Signal servers. It uses the same Windows user context that Signal Desktop uses to decrypt the local SQLCipher database.
+Signal Desktop MCP runs locally. It does not call Signal servers. It uses the same Windows user context that Signal Desktop uses to decrypt the local SQLCipher database.
 
 Only use it for your own Signal Desktop account and conversations you are allowed to access.

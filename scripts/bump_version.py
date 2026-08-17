@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Keep the Signalbot version in sync everywhere it appears.
+"""Keep the Signal Desktop MCP version in sync everywhere it appears.
 
 `VERSION` at the repo root is the single source of truth. Every other
 occurrence is derived from it and must never be edited by hand.
@@ -84,17 +84,17 @@ TARGETS: tuple[Target, ...] = (
         "Claude marketplace entry",
     ),
     Target(
-        REPO_ROOT / "plugins" / "signalbot" / ".claude-plugin" / "plugin.json",
+        REPO_ROOT / "plugins" / "signal-desktop-mcp" / ".claude-plugin" / "plugin.json",
         re.compile(r'"version"\s*:\s*"(?P<version>\d+\.\d+\.\d+)"'),
         "Claude plugin manifest",
     ),
     Target(
-        REPO_ROOT / "plugins" / "signalbot" / ".codex-plugin" / "plugin.json",
+        REPO_ROOT / "plugins" / "signal-desktop-mcp" / ".codex-plugin" / "plugin.json",
         re.compile(r'"version"\s*:\s*"(?P<version>\d+\.\d+\.\d+)"'),
         "Codex plugin manifest",
     ),
     Target(
-        REPO_ROOT / "plugins" / "signalbot" / "mcp" / "signalbot_mcp_server.py",
+        REPO_ROOT / "plugins" / "signal-desktop-mcp" / "mcp" / "server.py",
         re.compile(r'"serverInfo".*?"version"\s*:\s*"(?P<version>\d+\.\d+\.\d+)"'),
         "MCP serverInfo",
     ),

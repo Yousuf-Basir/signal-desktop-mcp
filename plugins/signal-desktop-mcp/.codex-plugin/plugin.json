@@ -1,6 +1,6 @@
 {
-  "name": "signalbot",
-  "version": "0.1.3",
+  "name": "signal-desktop-mcp",
+  "version": "0.2.0",
   "description": "Read and summarize local Signal Desktop conversations through a local MCP server.",
   "author": {
     "name": "Yousuf"
@@ -15,9 +15,9 @@
   ],
   "skills": "./skills/",
   "interface": {
-    "displayName": "Signalbot",
+    "displayName": "Signal Desktop MCP",
     "shortDescription": "Read and summarize local Signal Desktop messages.",
-    "longDescription": "Signalbot gives Codex local MCP tools and a skill for fetching Signal Desktop conversation messages, filtering by sender or mentions, rendering transcripts, summarizing context, and drafting replies.",
+    "longDescription": "Signal Desktop MCP gives Codex local MCP tools and a skill for fetching Signal Desktop conversation messages, filtering by sender or mentions, rendering transcripts, summarizing context, and drafting replies.",
     "developerName": "Yousuf",
     "category": "Productivity",
     "capabilities": [

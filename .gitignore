@@ -1,5 +1,5 @@
 .venv/
-plugins/signalbot/.venv/
+plugins/signal-desktop-mcp/.venv/
 __pycache__/
 *.py[cod]
 
@@ -7,9 +7,9 @@ __pycache__/
 conversations.json
 messages.json
 messages_transcript.txt
-plugins/signalbot/runtime/conversations.json
-plugins/signalbot/runtime/messages.json
-plugins/signalbot/runtime/messages_transcript.txt
+plugins/signal-desktop-mcp/runtime/conversations.json
+plugins/signal-desktop-mcp/runtime/messages.json
+plugins/signal-desktop-mcp/runtime/messages_transcript.txt
 
 # Local/runtime noise.
 .pytest_cache/
@@ -17,4 +17,5 @@ plugins/signalbot/runtime/messages_transcript.txt
 .ruff_cache/
 .DS_Store
 Thumbs.db
-SIGNALBOT_PLUGIN_ISSUES.md
+*_PLUGIN_ISSUES.md
+search_*.json

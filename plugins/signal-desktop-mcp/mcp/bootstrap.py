@@ -10,7 +10,7 @@ from pathlib import Path
 PLUGIN_ROOT = Path(__file__).resolve().parents[1]
 VENV_DIR = PLUGIN_ROOT / ".venv"
 REQUIREMENTS = PLUGIN_ROOT / "requirements.txt"
-SERVER = PLUGIN_ROOT / "mcp" / "signalbot_mcp_server.py"
+SERVER = PLUGIN_ROOT / "mcp" / "server.py"
 REQUIRED_IMPORTS = ("cryptography", "sqlcipher3", "tzdata")
 
 
@@ -58,7 +58,7 @@ def main() -> None:
     try:
         python_path = ensure_venv()
     except Exception as exc:
-        print(f"Signalbot failed to prepare its Python environment: {exc}", file=sys.stderr)
+        print(f"Signal Desktop MCP failed to prepare its Python environment: {exc}", file=sys.stderr)
         sys.exit(1)
 
     os.environ["PYTHONIOENCODING"] = "utf-8"

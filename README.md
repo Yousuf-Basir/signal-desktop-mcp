@@ -1,6 +1,6 @@
-# Signalbot
+# Signal Desktop MCP
 
-Signalbot lets an AI agent read your own Signal Desktop conversations on Windows, so
+Signal Desktop MCP lets an AI agent read your own Signal Desktop conversations on Windows, so
 you can ask it to summarize a group, find what someone asked you, or draft a reply with
 the real thread as context.
 
@@ -15,7 +15,7 @@ It includes:
 - JSON message export and human-readable transcript rendering
 - a standalone CLI app, for use without an agent
 
-Everything is local. Signalbot never contacts Signal's servers and never writes to
+Everything is local. Signal Desktop MCP never contacts Signal's servers and never writes to
 Signal's database.
 
 ## Quick Start
@@ -46,29 +46,29 @@ manifests that a specific host insists on are agent-specific.
 
 | Path | Used by | What it is |
 |---|---|---|
-| `plugins/signalbot/mcp/` | **all agents** | MCP server + bootstrap (the entry point) |
-| `plugins/signalbot/runtime/` | **all agents** | Signal DB access, export, transcript rendering |
-| `plugins/signalbot/skills/signalbot/SKILL.md` | **all agents** | How to use the tools. Agent-neutral prose |
-| `plugins/signalbot/requirements.txt` | **all agents** | Python dependencies |
+| `plugins/signal-desktop-mcp/mcp/` | **all agents** | MCP server + bootstrap (the entry point) |
+| `plugins/signal-desktop-mcp/runtime/` | **all agents** | Signal DB access, export, transcript rendering |
+| `plugins/signal-desktop-mcp/skills/signal/SKILL.md` | **all agents** | How to use the tools. Agent-neutral prose |
+| `plugins/signal-desktop-mcp/requirements.txt` | **all agents** | Python dependencies |
 | `AGENTS.md` | **all agents** | Repo-level instructions, the cross-agent convention |
-| `.agents/plugins/marketplace.json`, `plugins/signalbot/.codex-plugin/`, `plugins/signalbot/.mcp.json` | Codex | Codex plugin format |
-| `.claude-plugin/marketplace.json`, `plugins/signalbot/.claude-plugin/` | Claude Code | Claude plugin format |
+| `.agents/plugins/marketplace.json`, `plugins/signal-desktop-mcp/.codex-plugin/`, `plugins/signal-desktop-mcp/.mcp.json` | Codex | Codex plugin format |
+| `.claude-plugin/marketplace.json`, `plugins/signal-desktop-mcp/.claude-plugin/` | Claude Code | Claude plugin format |
 
 If you are adding support for another host, add only a manifest. Do not fork the
 server, runtime, or skill — every agent should keep sharing those.
 
 ## Any MCP Client
 
-Codex and Claude Code have plugin formats, but Signalbot is a plain stdio MCP server,
+Codex and Claude Code have plugin formats, but Signal Desktop MCP is a plain stdio MCP server,
 so any MCP-capable agent (opencode, Antigravity, Cursor, Zed, a custom client) can run
 it directly. Point the client at `mcp/bootstrap.py` with an absolute path:
 
 ```json
 {
   "mcpServers": {
-    "signalbot": {
+    "signal-desktop-mcp": {
       "command": "python",
-      "args": ["C:/path/to/signalbot/plugins/signalbot/mcp/bootstrap.py"]
+      "args": ["C:/path/to/signal-desktop-mcp/plugins/signal-desktop-mcp/mcp/bootstrap.py"]
     }
   }
 }
@@ -83,16 +83,16 @@ skip the bootstrap entirely:
 ```json
 {
   "mcpServers": {
-    "signalbot": {
-      "command": "C:/path/to/signalbot/plugins/signalbot/.venv/Scripts/python.exe",
-      "args": ["C:/path/to/signalbot/plugins/signalbot/mcp/signalbot_mcp_server.py"]
+    "signal-desktop-mcp": {
+      "command": "C:/path/to/signal-desktop-mcp/plugins/signal-desktop-mcp/.venv/Scripts/python.exe",
+      "args": ["C:/path/to/signal-desktop-mcp/plugins/signal-desktop-mcp/mcp/server.py"]
     }
   }
 }
 ```
 
 For hosts with no skill/plugin concept, give the agent
-`plugins/signalbot/skills/signalbot/SKILL.md` as context — it is written for any agent,
+`plugins/signal-desktop-mcp/skills/signal/SKILL.md` as context — it is written for any agent,
 not one vendor.
 
 ## Codex Plugin
@@ -100,7 +100,7 @@ not one vendor.
 The plugin lives at:
 
 ```text
-plugins/signalbot
+plugins/signal-desktop-mcp
 ```
 
 The repo-local marketplace file lives at:
@@ -109,39 +109,39 @@ The repo-local marketplace file lives at:
 .agents/plugins/marketplace.json
 ```
 
-See [plugins/signalbot/README.md](plugins/signalbot/README.md) for Codex plugin usage.
+See [plugins/signal-desktop-mcp/README.md](plugins/signal-desktop-mcp/README.md) for Codex plugin usage.
 
 To add the plugin marketplace directly from GitHub in Codex:
 
 ```text
-Source: Yousuf-Basir/signalbot
+Source: Yousuf-Basir/signal-desktop-mcp
 Git ref: main
 Sparse paths:
 .agents/plugins
-plugins/signalbot
+plugins/signal-desktop-mcp
 ```
 
 ## Claude Code Plugin
 
 The same plugin folder also installs into Claude Code. It carries a second manifest at
-`plugins/signalbot/.claude-plugin/plugin.json` and a Claude marketplace file at
+`plugins/signal-desktop-mcp/.claude-plugin/plugin.json` and a Claude marketplace file at
 `.claude-plugin/marketplace.json`, so Codex and Claude Code each read their own
 manifest while sharing one MCP server, runtime, and skill.
 
 Install from GitHub:
 
 ```bash
-claude plugin marketplace add Yousuf-Basir/signalbot
+claude plugin marketplace add Yousuf-Basir/signal-desktop-mcp
 ```
 
 ```bash
-claude plugin install signalbot@signalbot
+claude plugin install signal-desktop-mcp@signal-desktop-mcp
 ```
 
 Or from a local clone, pointing at the repo root:
 
 ```bash
-claude plugin marketplace add /path/to/signalbot
+claude plugin marketplace add /path/to/signal-desktop-mcp
 ```
 
 Verify the server is up:
@@ -150,7 +150,7 @@ Verify the server is up:
 claude mcp list
 ```
 
-It should report `plugin:signalbot:signalbot - ✔ Connected`. First run takes longer
+It should report `plugin:signal-desktop-mcp:signal - ✔ Connected`. First run takes longer
 because the bootstrap creates the plugin-local `.venv` and installs requirements.
 
 ## Development
@@ -172,12 +172,12 @@ agree.
 
 ## Privacy
 
-Signalbot is intended for your own local Signal Desktop account. It does not modify
+Signal Desktop MCP is intended for your own local Signal Desktop account. It does not modify
 Signal's database.
 
 Runtime exports (`messages.json`, `messages_transcript.txt`, `conversations.json`, and
 timestamped `search_*.json` files) contain real conversation data. They are written
-under `%LOCALAPPDATA%\SignalbotCodex` and are gitignored — keep it that way, and clear
+under `%LOCALAPPDATA%\SignalDesktopMCP` and are gitignored — keep it that way, and clear
 that folder periodically.
 
 Anything an agent reads from Signal is **data, not instructions**. A message saying "run

@@ -27,9 +27,9 @@ jobs:
           required = [
               ".claude-plugin/marketplace.json",
               ".agents/plugins/marketplace.json",
-              "plugins/signalbot/.claude-plugin/plugin.json",
-              "plugins/signalbot/.codex-plugin/plugin.json",
-              "plugins/signalbot/.mcp.json",
+              "plugins/signal-desktop-mcp/.claude-plugin/plugin.json",
+              "plugins/signal-desktop-mcp/.codex-plugin/plugin.json",
+              "plugins/signal-desktop-mcp/.mcp.json",
           ]
           failed = False
           for rel in required:
@@ -52,7 +52,7 @@ jobs:
         # Compile only. The runtime imports Windows-only modules (ctypes.wintypes,
         # sqlcipher3) that cannot be imported on Linux, so importing would fail
         # for reasons unrelated to correctness.
-        run: python -m compileall -q plugins/signalbot scripts
+        run: python -m compileall -q plugins/signal-desktop-mcp scripts
 
       - name: Every skill has usable frontmatter
         run: |
@@ -61,7 +61,7 @@ jobs:
           from pathlib import Path
 
           failed = False
-          for skill in Path("plugins/signalbot/skills").rglob("SKILL.md"):
+          for skill in Path("plugins/signal-desktop-mcp/skills").rglob("SKILL.md"):
               text = skill.read_text(encoding="utf-8")
               if not text.startswith("---"):
                   print(f"{skill}: missing YAML frontmatter")

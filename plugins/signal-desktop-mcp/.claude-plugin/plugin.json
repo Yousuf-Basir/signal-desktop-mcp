@@ -1,12 +1,12 @@
 {
-  "name": "signalbot",
-  "displayName": "Signalbot",
-  "version": "0.1.3",
+  "name": "signal-desktop-mcp",
+  "displayName": "Signal Desktop MCP",
+  "version": "0.2.0",
   "description": "Read and summarize local Signal Desktop conversations through a local MCP server.",
   "author": {
     "name": "Yousuf"
   },
-  "repository": "https://github.com/Yousuf-Basir/signalbot",
+  "repository": "https://github.com/Yousuf-Basir/signal-desktop-mcp",
   "license": "MIT",
   "keywords": [
     "signal",
@@ -16,7 +16,7 @@
     "local"
   ],
   "mcpServers": {
-    "signalbot": {
+    "signal": {
       "command": "python",
       "args": [
         "${CLAUDE_PLUGIN_ROOT}/mcp/bootstrap.py"

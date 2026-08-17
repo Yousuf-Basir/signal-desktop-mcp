@@ -1,6 +1,6 @@
 {
   "mcpServers": {
-    "signalbot": {
+    "signal": {
       "cwd": ".",
       "command": "python",
       "args": [

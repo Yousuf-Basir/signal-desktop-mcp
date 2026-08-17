@@ -12,7 +12,7 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 
-DEFAULT_OUTPUT_DIR = Path(os.environ.get("SIGNALBOT_OUTPUT_DIR", Path(os.environ["LOCALAPPDATA"]) / "SignalbotCodex"))
+DEFAULT_OUTPUT_DIR = Path(os.environ.get("SIGNAL_MCP_OUTPUT_DIR", Path(os.environ["LOCALAPPDATA"]) / "SignalDesktopMCP"))
 DEFAULT_MESSAGES_FILE = DEFAULT_OUTPUT_DIR / "messages.json"
 DEFAULT_TRANSCRIPT_FILE = DEFAULT_OUTPUT_DIR / "messages_transcript.txt"
 DEFAULT_TIMEZONE = "Asia/Dhaka"

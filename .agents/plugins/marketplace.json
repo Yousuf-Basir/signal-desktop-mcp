@@ -1,14 +1,14 @@
 {
-  "name": "signalbot-local",
+  "name": "signal-desktop-mcp-local",
   "interface": {
-    "displayName": "Signalbot Local"
+    "displayName": "Signal Desktop MCP Local"
   },
   "plugins": [
     {
-      "name": "signalbot",
+      "name": "signal-desktop-mcp",
       "source": {
         "source": "local",
-        "path": "./plugins/signalbot"
+        "path": "./plugins/signal-desktop-mcp"
       },
       "policy": {
         "installation": "AVAILABLE",
