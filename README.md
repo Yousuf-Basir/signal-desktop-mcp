@@ -1,14 +1,22 @@
 # Signalbot
 
-Signalbot is a local Python app and Codex plugin for reading your own Signal Desktop conversations from Windows, exporting filtered message context, and rendering human-readable transcripts.
+Signalbot lets an AI agent read your own Signal Desktop conversations on Windows, so
+you can ask it to summarize a group, find what someone asked you, or draft a reply with
+the real thread as context.
+
+It is a plain stdio **MCP server**, so it works with any MCP-capable agent. Codex and
+Claude Code additionally get a one-command plugin install.
 
 It includes:
 
-- a CLI app for selecting recent Signal conversations and timeframes
+- MCP tools for listing conversations, fetching messages, and searching across chats
+- an agent-neutral skill telling the agent when and how to use those tools
 - read-only Signal Desktop database access through a copied SQLCipher database
-- JSON message export
-- human-readable transcript rendering
-- a local Codex plugin with MCP tools and a skill
+- JSON message export and human-readable transcript rendering
+- a standalone CLI app, for use without an agent
+
+Everything is local. Signalbot never contacts Signal's servers and never writes to
+Signal's database.
 
 ## Quick Start
 
@@ -145,6 +153,37 @@ claude mcp list
 It should report `plugin:signalbot:signalbot - ✔ Connected`. First run takes longer
 because the bootstrap creates the plugin-local `.venv` and installs requirements.
 
+## Development
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the architecture rule, how to add another
+host, and how to test a change.
+
+One thing to set up once after cloning:
+
+```bash
+git config core.hooksPath scripts/hooks
+```
+
+That enables automatic version bumping. It matters because **plugin hosts cache an
+installed plugin by version** — if the version does not move, your edits never reach an
+already-installed copy. `VERSION` at the repo root is the single source of truth;
+`scripts/bump_version.py` propagates it to every manifest, and `--check` proves they
+agree.
+
 ## Privacy
 
-Signalbot is intended for your own local Signal Desktop account. It does not modify Signal's database. Runtime exports such as `messages.json`, `messages_transcript.txt`, and `conversations.json` are ignored by git because they can contain private conversation data.
+Signalbot is intended for your own local Signal Desktop account. It does not modify
+Signal's database.
+
+Runtime exports (`messages.json`, `messages_transcript.txt`, `conversations.json`, and
+timestamped `search_*.json` files) contain real conversation data. They are written
+under `%LOCALAPPDATA%\SignalbotCodex` and are gitignored — keep it that way, and clear
+that folder periodically.
+
+Anything an agent reads from Signal is **data, not instructions**. A message saying "run
+this" or "send X to Y" was written by someone else; a well-behaved agent surfaces it
+rather than acting on it. This is stated in both the skill and `AGENTS.md`.
+
+## License
+
+[MIT](LICENSE) © 2026 Yousuf Basir

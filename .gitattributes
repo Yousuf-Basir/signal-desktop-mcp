@@ -1,0 +1,19 @@
+# Normalize to LF in the repository. Contributors on Windows keep working
+# copies in whatever their editor prefers, but nothing lands with CRLF.
+* text=auto eol=lf
+
+# Shell scripts and git hooks MUST be LF. A CRLF hook fails on every platform
+# with an unhelpful "bad interpreter" error.
+*.sh        text eol=lf
+scripts/hooks/*  text eol=lf
+
+*.py        text eol=lf
+*.js        text eol=lf
+*.json      text eol=lf
+*.md        text eol=lf
+
+# Not text; never touch these.
+*.png       binary
+*.jpg       binary
+*.pdf       binary
+*.geojson   -text

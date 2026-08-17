@@ -1,0 +1,24 @@
+#!/bin/sh
+#
+# Refuse to push a version that disagrees with itself.
+#
+# The pre-commit hook normally keeps these in sync. This is the backstop for
+# commits made with the hook disabled, or for a hand-edited manifest.
+#
+# Enable with:  git config core.hooksPath scripts/hooks
+
+set -e
+
+PYTHON=$(command -v python3 || command -v python || true)
+if [ -z "$PYTHON" ]; then
+    echo "pre-push: python not found on PATH; skipping version check" >&2
+    exit 0
+fi
+
+if ! "$PYTHON" scripts/bump_version.py --check; then
+    echo "" >&2
+    echo "pre-push: refusing to push with inconsistent versions." >&2
+    echo "Installed copies are cached by version, so a mismatch ships a plugin" >&2
+    echo "that some hosts will refuse to refresh." >&2
+    exit 1
+fi

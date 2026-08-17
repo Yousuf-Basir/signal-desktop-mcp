@@ -1,0 +1,88 @@
+name: validate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Versions agree across every manifest
+        run: python scripts/bump_version.py --check
+
+      - name: Manifests are valid JSON
+        run: |
+          python - <<'PY'
+          import json, sys
+          from pathlib import Path
+
+          required = [
+              ".claude-plugin/marketplace.json",
+              ".agents/plugins/marketplace.json",
+              "plugins/signalbot/.claude-plugin/plugin.json",
+              "plugins/signalbot/.codex-plugin/plugin.json",
+              "plugins/signalbot/.mcp.json",
+          ]
+          failed = False
+          for rel in required:
+              path = Path(rel)
+              if not path.exists():
+                  print(f"missing: {rel}")
+                  failed = True
+                  continue
+              try:
+                  json.loads(path.read_text(encoding="utf-8"))
+              except json.JSONDecodeError as exc:
+                  print(f"invalid JSON: {rel} ({exc})")
+                  failed = True
+              else:
+                  print(f"ok: {rel}")
+          sys.exit(1 if failed else 0)
+          PY
+
+      - name: Python compiles
+        # Compile only. The runtime imports Windows-only modules (ctypes.wintypes,
+        # sqlcipher3) that cannot be imported on Linux, so importing would fail
+        # for reasons unrelated to correctness.
+        run: python -m compileall -q plugins/signalbot scripts
+
+      - name: Every skill has usable frontmatter
+        run: |
+          python - <<'PY'
+          import sys
+          from pathlib import Path
+
+          failed = False
+          for skill in Path("plugins/signalbot/skills").rglob("SKILL.md"):
+              text = skill.read_text(encoding="utf-8")
+              if not text.startswith("---"):
+                  print(f"{skill}: missing YAML frontmatter")
+                  failed = True
+                  continue
+              front = text.split("---", 2)[1]
+              for key in ("name:", "description:"):
+                  if key not in front:
+                      print(f"{skill}: frontmatter missing {key}")
+                      failed = True
+              else:
+                  print(f"ok: {skill}")
+          sys.exit(1 if failed else 0)
+          PY
+
+      - name: Hooks are executable and LF-terminated
+        run: |
+          for hook in scripts/hooks/*; do
+            [ -x "$hook" ] || { echo "$hook is not executable"; exit 1; }
+            case "$(head -c 2000 "$hook")" in
+              *$'\r'*) echo "$hook contains CRLF; it will not run"; exit 1 ;;
+            esac
+            echo "ok: $hook"
+          done
