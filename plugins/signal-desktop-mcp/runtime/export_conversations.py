@@ -8,6 +8,8 @@ import os
 import shutil
 import sqlite3
 import tempfile
+import time
+from contextlib import closing
 from ctypes import wintypes
 from datetime import datetime, timezone
 from pathlib import Path
@@ -20,6 +22,7 @@ import sqlcipher3
 DEFAULT_SIGNAL_DIR = Path(os.environ["APPDATA"]) / "Signal"
 DEFAULT_OUTPUT_DIR = Path(os.environ.get("SIGNAL_MCP_OUTPUT_DIR", Path(os.environ["LOCALAPPDATA"]) / "SignalDesktopMCP"))
 DEFAULT_OUTPUT = DEFAULT_OUTPUT_DIR / "conversations.json"
+TEMP_PREFIX = "signal_mcp_"
 
 
 class DATA_BLOB(ctypes.Structure):
@@ -95,25 +98,60 @@ def normalize_sqlcipher_key(raw_key: bytes) -> bytes:
     return raw_key
 
 
+def _file_state(path: Path) -> tuple[int, int] | None:
+    try:
+        stat = path.stat()
+    except FileNotFoundError:
+        return None
+    return stat.st_mtime_ns, stat.st_size
+
+
 def copy_database(signal_dir: Path) -> Path:
+    """Copy Signal's database to a private temp folder and return the copy's path.
+
+    The write-ahead log holds messages Signal has not merged into the main file
+    yet, so both are copied. If Signal wrote during the copy, the pair may not
+    belong together, so it is taken again.
+    """
     db_path = signal_dir / "sql" / "db.sqlite"
     if not db_path.exists():
         raise FileNotFoundError(f"Signal database not found: {db_path}")
+    wal_path = db_path.with_name("db.sqlite-wal")
 
-    temp_dir = Path(tempfile.mkdtemp(prefix="signal_"))
+    temp_dir = Path(tempfile.mkdtemp(prefix=TEMP_PREFIX))
     copied = temp_dir / "db.sqlite"
-    shutil.copy2(db_path, copied)
-    return copied
+    copied_wal = temp_dir / "db.sqlite-wal"
+    try:
+        for attempt in range(5):
+            before = _file_state(db_path), _file_state(wal_path)
+            copied_wal.unlink(missing_ok=True)
+            shutil.copy2(db_path, copied)
+            if before[1] and before[1][1]:
+                try:
+                    shutil.copy2(wal_path, copied_wal)
+                except FileNotFoundError:
+                    pass
+            if before == (_file_state(db_path), _file_state(wal_path)):
+                return copied
+            time.sleep(0.1 * (attempt + 1))
+        raise RuntimeError("Signal kept writing to its database during the copy. Try again in a moment.")
+    except BaseException:
+        shutil.rmtree(temp_dir, ignore_errors=True)
+        raise
 
 
 def open_signal_database(db_copy: Path, key: bytes) -> sqlcipher3.Connection:
     conn = sqlcipher3.connect(str(db_copy))
-    conn.row_factory = sqlcipher3.Row
-    conn.execute(f"PRAGMA key = \"x'{key.hex()}'\"")
-    conn.execute("PRAGMA query_only = ON")
+    try:
+        conn.row_factory = sqlcipher3.Row
+        conn.execute(f"PRAGMA key = \"x'{key.hex()}'\"")
+        conn.execute("PRAGMA query_only = ON")
 
-    # Forces SQLCipher to validate the key before we start introspecting schema.
-    conn.execute("SELECT count(*) FROM sqlite_master").fetchone()
+        # Forces SQLCipher to validate the key before we start introspecting schema.
+        conn.execute("SELECT count(*) FROM sqlite_master").fetchone()
+    except BaseException:
+        conn.close()
+        raise
     return conn
 
 
@@ -142,6 +180,7 @@ def export_from_conversations(conn: sqlcipher3.Connection) -> list[dict[str, Any
         "groupId",
         "type",
         "profileName",
+        "profileFullName",
         "name",
         "title",
         "username",
@@ -183,7 +222,8 @@ def export_conversations(signal_dir: Path) -> dict[str, Any]:
     db_copy = copy_database(signal_dir)
     try:
         key = decrypt_signal_db_key(signal_dir)
-        with open_signal_database(db_copy, key) as conn:
+        # closing(), because the connection's own context manager only commits.
+        with closing(open_signal_database(db_copy, key)) as conn:
             tables = list_tables(conn)
             if "conversations" in tables:
                 source = "conversations"

@@ -72,7 +72,14 @@ Turn it off entirely with `git config signalmcp.autobump false`.
 
 ## Testing a change
 
-There is no test suite yet. At minimum, drive the server directly and confirm it
+Run the tests on a Windows machine with Signal Desktop. They compare the tools with your
+own Signal database, so they contain no message data, and CI cannot run them:
+
+```powershell
+plugins\signal-desktop-mcp\.venv\Scripts\python.exe -m unittest discover tests -v
+```
+
+Also drive the server directly and confirm it
 still completes a handshake and a tool call:
 
 ```bash

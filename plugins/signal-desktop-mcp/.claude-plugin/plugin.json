@@ -1,7 +1,7 @@
 {
   "name": "signal-desktop-mcp",
   "displayName": "Signal Desktop MCP",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Read and summarize local Signal Desktop conversations through a local MCP server.",
   "author": {
     "name": "Yousuf"

@@ -19,10 +19,12 @@ place that guidance lives; do not duplicate it into host-specific copies.
 
 ## Tools
 
-- `signal_list_recent_conversations` — recent conversations with names and ids.
-- `signal_get_messages` — messages from one conversation by name/id + timeframe, with optional sender and mention filters.
-- `signal_search_messages` — scan several conversations at once by person, timeframe, and mentions.
-- `signal_render_current_transcript` — re-render the last fetched `messages.json`.
+- `signal_list_recent_conversations` — recent conversations with display names and ids.
+- `signal_get_messages` — one conversation, by text, sender, mentions, attachments or dates.
+- `signal_search_messages` — the same filters across several conversations at once.
+- `signal_save_attachment` — decrypt a message's attachments to a local folder.
+- `signal_render_current_transcript` — re-render the last result saved with `preserve_output`.
+- `signal_cleanup` — list or delete saved message files and leftover database copies.
 
 ## Running the server
 

@@ -5,7 +5,7 @@ import json
 import os
 import re
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import datetime
 from pathlib import Path
 from string import Template
 from typing import Any
@@ -22,15 +22,14 @@ DEFAULT_TIMEZONE = "Asia/Dhaka"
 class TranscriptTemplates:
     header: Template = field(
         default_factory=lambda: Template(
-            "Messages from $conversation_label $conversation_kind over the last $timeframe_label:"
+            "Messages from $conversation_label $conversation_kind, $timeframe_label:"
         )
     )
     empty: Template = field(default_factory=lambda: Template("No messages were found for this timeframe."))
     date_heading: Template = field(default_factory=lambda: Template("\nOn $date:"))
-    timed_message: Template = field(default_factory=lambda: Template("  $time - $speaker: $body"))
-    message: Template = field(default_factory=lambda: Template("  $speaker: $body"))
-    timed_reply: Template = field(default_factory=lambda: Template("  $time - $speaker replied to \"$reply_to\": $body"))
-    reply: Template = field(default_factory=lambda: Template("  $speaker replied to \"$reply_to\": $body"))
+    message: Template = field(default_factory=lambda: Template("$mark $time [$id] $speaker: $body"))
+    reply: Template = field(default_factory=lambda: Template("$mark $time [$id] $speaker replied to \"$reply_to\": $body"))
+    gap: str = "  ..."
 
 
 class MessageTranscriptRenderer:
@@ -62,21 +61,18 @@ class MessageTranscriptRenderer:
             return "\n".join(lines).strip() + "\n"
 
         current_date = None
-        previous_timestamp: datetime | None = None
         for message in messages:
             if self.skip_message(message):
                 continue
 
             timestamp = self.message_datetime(message)
             date_label = timestamp.strftime("%A, %B %d, %Y")
-
+            if message.get("gap_before"):
+                lines.append(self.templates.gap)
             if date_label != current_date:
                 current_date = date_label
                 lines.append(self.templates.date_heading.substitute(date=date_label))
-
-            show_time = self.should_show_time(timestamp, previous_timestamp)
-            lines.append(self.render_message_line(message, data, timestamp, show_time))
-            previous_timestamp = timestamp
+            lines.append(self.render_message_line(message, data, timestamp))
 
         return "\n".join(lines).strip() + "\n"
 
@@ -92,38 +88,23 @@ class MessageTranscriptRenderer:
             timeframe_label=timeframe_label,
         )
 
-    def render_message_line(
-        self,
-        message: dict[str, Any],
-        data: dict[str, Any],
-        timestamp: datetime,
-        show_time: bool,
-    ) -> str:
-        time_label = timestamp.strftime("%I:%M %p").lstrip("0")
-        body = self.message_body(message)
-        speaker = self.speaker_name(message, data)
-        reply_text = self.reply_text(message)
+    def render_line(self, message: dict[str, Any], data: dict[str, Any]) -> str:
+        return self.render_message_line(message, data, self.message_datetime(message))
 
+    def render_message_line(self, message: dict[str, Any], data: dict[str, Any], timestamp: datetime) -> str:
+        names = data.get("participants") or {}
+        values = {
+            "mark": ">" if message.get("match") else " ",
+            "time": timestamp.strftime("%H:%M"),
+            # Ids start with a timestamp, so neighbours share a prefix. The end is random.
+            "id": str(message.get("id") or "")[-8:],
+            "speaker": self.speaker_name(message, data),
+            "body": self.message_body(message, names),
+        }
+        reply_text = self.reply_text(message, names)
         if reply_text:
-            template = self.templates.timed_reply if show_time else self.templates.reply
-            return template.substitute(
-                time=time_label,
-                speaker=speaker,
-                reply_to=reply_text,
-                body=body,
-            )
-
-        template = self.templates.timed_message if show_time else self.templates.message
-        return template.substitute(time=time_label, speaker=speaker, body=body)
-
-    def should_show_time(self, timestamp: datetime, previous_timestamp: datetime | None) -> bool:
-        if previous_timestamp is None:
-            return True
-
-        if timestamp.date() != previous_timestamp.date():
-            return True
-
-        return timestamp - previous_timestamp >= timedelta(hours=6)
+            return self.templates.reply.substitute(reply_to=reply_text, **values)
+        return self.templates.message.substitute(**values)
 
     def conversation_label(self, conversation: dict[str, Any]) -> str:
         for key in ("name", "profileFullName", "profileName", "e164", "serviceId", "groupId", "id"):
@@ -154,7 +135,8 @@ class MessageTranscriptRenderer:
 
     def message_datetime(self, message: dict[str, Any]) -> datetime:
         value = (
-            message.get("timestamp")
+            message.get("time_ms")
+            or message.get("timestamp")
             or message.get("sent_at")
             or message.get("received_at_ms")
             or message.get("received_at")
@@ -188,29 +170,54 @@ class MessageTranscriptRenderer:
 
         return "Someone"
 
-    def message_body(self, message: dict[str, Any]) -> str:
+    def message_body(self, message: dict[str, Any], names: dict[str, str] | None = None) -> str:
         if message.get("isErased"):
             return "[message was deleted]"
 
-        body = message.get("body") or self.json_value(message, "body")
-        body = self.clean_text(str(body)) if body else "[no text]"
+        body = message.get("body") or self.json_value(message, "body") or ""
+        body = self.clean_text(self.fill_mentions(str(body), self.json_value(message, "bodyRanges"), names or {}))
+        parts = [body] if body else []
+        parts.extend(self.attachment_label(item) for item in message.get("attachments") or [])
 
-        additions = []
-        if message.get("hasAttachments"):
-            additions.append("attachment")
-        if message.get("hasFileAttachments"):
-            additions.append("file")
-        if message.get("hasVisualMediaAttachments"):
-            additions.append("media")
+        if not message.get("attachments"):
+            kinds = [
+                label
+                for column, label in (
+                    ("hasAttachments", "attachment"),
+                    ("hasFileAttachments", "file"),
+                    ("hasVisualMediaAttachments", "media"),
+                )
+                if message.get(column)
+            ]
+            if kinds:
+                parts.append(f"[{', '.join(kinds)}]")
 
-        if additions and body == "[no text]":
-            body = f"[{', '.join(additions)}]"
-        elif additions:
-            body = f"{body} [{', '.join(additions)}]"
+        return " ".join(parts) or "[no text]"
 
-        return body
+    def attachment_label(self, item: dict[str, Any]) -> str:
+        name = self.clean_text(str(item.get("file_name") or item.get("content_type") or "attachment"))
+        size = item.get("size") or 0
+        size_label = f"{size / 1_048_576:.1f} MB" if size >= 1_048_576 else f"{size / 1024:.1f} KB"
+        missing = "" if item.get("downloaded") else ", not downloaded"
+        return f"[attachment {item.get('index')}: {name}, {size_label}{missing}]"
 
-    def reply_text(self, message: dict[str, Any]) -> str | None:
+    def fill_mentions(self, text: str, ranges: Any, names: dict[str, str]) -> str:
+        """Replace Signal's placeholder character with the mentioned person's name."""
+        mentions = [
+            r for r in ranges or [] if isinstance(r, dict) and r.get("mentionAci") and isinstance(r.get("start"), int)
+        ]
+        if not mentions:
+            return text
+        # Signal counts in UTF-16 code units, so an emoji before a mention shifts it.
+        units = text.encode("utf-16-le", "surrogatepass")
+        for item in sorted(mentions, key=lambda r: r["start"], reverse=True):
+            start = item["start"] * 2
+            end = start + (item.get("length") or 1) * 2
+            name = "@" + names.get(item["mentionAci"], "someone")
+            units = units[:start] + name.encode("utf-16-le", "surrogatepass") + units[end:]
+        return units.decode("utf-16-le", "replace")
+
+    def reply_text(self, message: dict[str, Any], names: dict[str, str] | None = None) -> str | None:
         quote = self.json_value(message, "quote")
         if not isinstance(quote, dict):
             return None
@@ -220,7 +227,8 @@ class MessageTranscriptRenderer:
 
         text = quote.get("text")
         if text:
-            return self.shorten(self.clean_text(str(text)), 120)
+            filled = self.fill_mentions(str(text), quote.get("bodyRanges"), names or {})
+            return self.shorten(self.clean_text(filled), 120)
 
         if quote.get("attachments"):
             return "an attachment"

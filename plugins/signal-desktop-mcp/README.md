@@ -15,31 +15,28 @@ also loaded and the two never collide.
 
 See the repository README for Claude Code install commands.
 
-The plugin reads Signal Desktop's local encrypted database as your Windows user, copies it to a temp file, opens the copy read-only, and writes exported results to a user-local output folder.
+The plugin reads Signal Desktop's local encrypted database as your Windows user, copies it to a temp file, opens the copy read-only, and deletes the copy when the request ends.
 
-By default on Windows, outputs are written under:
+Results are returned to the agent and not saved. When `preserve_output` is set, or an
+attachment is saved, files go to:
 
 ```text
 %LOCALAPPDATA%\SignalDesktopMCP
 ```
 
-The main output files are:
-
-- `messages.json`
-- `messages_transcript.txt`
-- `signal-mcp.log`
-
-The latest `messages.json` and `messages_transcript.txt` files are overwritten each time messages are fetched.
-Single-conversation fetches also write timestamped request-scoped files by default, and multi-conversation searches write timestamped `search_*.json` files.
+They hold private messages in plain text. Use `signal_cleanup` to list and remove them. The
+folder also holds `signal-mcp.log`, which records calls but no message text or search text.
 
 ## What It Provides
 
 MCP tools:
 
-- `signal_list_recent_conversations`
-- `signal_get_messages`
-- `signal_search_messages`
-- `signal_render_current_transcript`
+- `signal_list_recent_conversations` — recent conversations with display names and ids.
+- `signal_get_messages` — one conversation, by text, sender, mentions, attachments or dates.
+- `signal_search_messages` — the same filters across several conversations at once.
+- `signal_save_attachment` — decrypt a message's attachments to a local folder.
+- `signal_render_current_transcript` — re-render the last result saved with `preserve_output`.
+- `signal_cleanup` — list or delete saved message files and leftover database copies.
 
 Codex skill:
 
@@ -65,37 +62,37 @@ List my recent Signal conversations.
 
 ## Tool Behavior
 
-`signal_get_messages` accepts:
+`signal_get_messages` and `signal_search_messages` share these options:
 
-- `conversation_name_or_id`: group/person name or exact Signal conversation id
-- `timeframe`: examples include `6h`, `12 hours`, `3 days`, `yesterday`
+- `query`: text to find in messages and attachment file names
+- `match`: `phrase` (default), `all`, `any` or `regex`
+- `context`: messages shown around each query match, default 2
+- `timeframe`: such as `6h`, `3 days`, `2 weeks`, `today`, `yesterday`, `all`
 - `hours`: custom numeric lookback in hours
-- `sender_name`: optional participant filter, such as `Yann` or `Shakil bhai`
-- `only_mentions_to_me`: optional boolean
-- `limit`: maximum messages returned after filtering
-- `preserve_output`: when true, also writes timestamped request-scoped output files
+- `start_date`, `end_date`: a fixed period, instead of `timeframe` or `hours`
+- `timezone`: for dates and displayed times
+- `has_attachments`: only messages with attachments
+- `limit`: maximum matches returned (per conversation in a search); 0 means no limit
+- `max_chars`: cap on transcript size, default 40000; 0 means no cap
+- `cursor`: the `next_cursor` of an earlier result, to continue with older messages
 
-The tool returns:
+`signal_get_messages` also accepts `conversation_name_or_id`, `sender_name`,
+`only_mentions_to_me` and `preserve_output` (default false).
 
-- conversation metadata
-- timeframe metadata
-- participant name map
-- available sender names for the scanned conversation/timeframe
-- message count
-- path to `messages.json`
-- path to `messages_transcript.txt`
-- preserved request-scoped output paths when enabled
-- human-readable transcript text
-
-`signal_search_messages` accepts:
+`signal_search_messages` also accepts:
 
 - `conversation_names_or_ids`: optional list of conversations to scan
 - `sender_names`: optional list of participant names, such as `Yann` or `Shakil`
-- `timeframe`: examples include `5 days`, `yesterday`, `12h`
 - `include_mentions_to_me`: include messages where Signal marks the user as mentioned
 - `recent_group_limit`: when no conversation is supplied, scan matching direct chats plus recent groups
 
-Use this tool for prompts like "what did Yann and Shakil ask me in the last 5 days?" where relevant messages may be spread across direct chats and groups.
+Both return JSON metadata (timeframe, filter counts, sender names, `next_cursor`) followed by
+a plain-text transcript.
+
+`signal_save_attachment` takes a `message_id` from a transcript and an optional `index`. It
+checks each file against Signal's checksum. View-once messages are excluded.
+
+`signal_cleanup` only lists files unless `dry_run` is false.
 
 ## Install From GitHub Marketplace
 
