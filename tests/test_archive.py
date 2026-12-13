@@ -88,7 +88,7 @@ class ArchiveTest(unittest.TestCase):
             path = Path(tmp) / 'test.signal-chat.json'
             archive.export_bundle(path, {'id': 'demo'}, [{'id': 'one', 'type': 'incoming', 'timestamp': 123, 'body': 'hello'}], {})
             check = "$acl = Get-Acl -LiteralPath $env:SIGNAL_TEST_FILE; $sid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User; $rules = @($acl.GetAccessRules($true, $true, [System.Security.Principal.SecurityIdentifier])); if (-not $acl.AreAccessRulesProtected -or $rules.Count -ne 1 -or $rules[0].IdentityReference -ne $sid) { exit 1 }"
-            subprocess.run(['powershell.exe', '-NoProfile', '-NonInteractive', '-Command', check],
+            subprocess.run(['pwsh.exe', '-NoProfile', '-NonInteractive', '-Command', "$ErrorActionPreference = 'Stop'; " + check],
                            env={**os.environ, 'SIGNAL_TEST_FILE': str(path)}, check=True, timeout=20)
 
 
