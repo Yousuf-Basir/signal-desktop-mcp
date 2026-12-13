@@ -19,3 +19,5 @@ plugins/signal-desktop-mcp/runtime/messages_transcript.txt
 Thumbs.db
 *_PLUGIN_ISSUES.md
 search_*.json
+*.signal-chat.json
+archive.sqlite3*

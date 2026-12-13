@@ -55,6 +55,8 @@ def dependencies_missing(python_path: Path) -> bool:
 
 
 def main() -> None:
+    if os.name != "nt":
+        os.execv(sys.executable, [sys.executable, str(SERVER)])
     try:
         python_path = ensure_venv()
     except Exception as exc:

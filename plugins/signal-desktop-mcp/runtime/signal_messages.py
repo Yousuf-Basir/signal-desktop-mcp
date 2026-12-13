@@ -19,10 +19,11 @@ DEFAULT_MESSAGES_OUTPUT = DEFAULT_OUTPUT_DIR / "messages.json"
 class TimeFrame:
     label: str
     hours: float
+    end: datetime | None = None
 
     @property
     def cutoff(self) -> datetime:
-        return datetime.now(timezone.utc) - timedelta(hours=self.hours)
+        return (self.end or datetime.now(timezone.utc)) - timedelta(hours=self.hours)
 
 
 def milliseconds(dt: datetime) -> int:
@@ -79,13 +80,16 @@ def fetch_messages(
     signal_dir: Path = signal_db.DEFAULT_SIGNAL_DIR,
 ) -> list[dict[str, Any]]:
     cutoff_ms = milliseconds(timeframe.cutoff)
+    end_ms = milliseconds(timeframe.end) if timeframe.end else None
     db_copy = signal_db.copy_database(signal_dir)
 
     try:
         key = signal_db.decrypt_signal_db_key(signal_dir)
         with signal_db.open_signal_database(db_copy, key) as conn:
+            columns = signal_db.table_columns(conn, "messages")
+            expiry_column = "expires_at" if "expires_at" in columns else "expiresAt" if "expiresAt" in columns else "NULL"
             rows = conn.execute(
-                """
+                f"""
                 SELECT
                     id,
                     conversationId,
@@ -101,7 +105,9 @@ def fetch_messages(
                     received_at_ms,
                     timestamp,
                     serverTimestamp,
-                    expires_at,
+                    {expiry_column} AS expires_at,
+                    expireTimer,
+                    expirationStartTimestamp,
                     hasAttachments,
                     hasFileAttachments,
                     hasVisualMediaAttachments,
@@ -112,9 +118,10 @@ def fetch_messages(
                 FROM messages
                 WHERE conversationId = ?
                   AND COALESCE(timestamp, sent_at, received_at_ms, received_at, 0) >= ?
+                  AND (? IS NULL OR COALESCE(timestamp, sent_at, received_at_ms, received_at, 0) < ?)
                 ORDER BY COALESCE(timestamp, sent_at, received_at_ms, received_at, 0) ASC
                 """,
-                (conversation_id, cutoff_ms),
+                (conversation_id, cutoff_ms, end_ms, end_ms),
             ).fetchall()
 
         messages = []

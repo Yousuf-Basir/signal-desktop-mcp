@@ -1,5 +1,7 @@
 # Signal Desktop MCP
 
+**Ubuntu VPS:** Use the same read-only MCP tools against a local archive. See [Windows-to-Ubuntu chat transfer and optional capture](docs/ubuntu-archive.md).
+
 Signal Desktop MCP lets an AI agent read your own Signal Desktop conversations on Windows, so
 you can ask it to summarize a group, find what someone asked you, or draft a reply with
 the real thread as context.

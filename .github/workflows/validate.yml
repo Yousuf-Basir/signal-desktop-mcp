@@ -54,6 +54,9 @@ jobs:
         # for reasons unrelated to correctness.
         run: python -m compileall -q plugins/signal-desktop-mcp scripts
 
+      - name: Archive transfer and MCP tests
+        run: python -m unittest discover -s tests -v
+
       - name: Every skill has usable frontmatter
         run: |
           python - <<'PY'
@@ -86,3 +89,13 @@ jobs:
             esac
             echo "ok: $hook"
           done
+
+  windows-export-permissions:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Verify exported bundles have a private Windows DACL
+        run: python -m unittest discover -s tests -v -k windows_bundle_dacl

@@ -48,7 +48,13 @@ first run only. See the repository README for per-host configuration.
   asking.
 - Only ever use this against the machine owner's own Signal account.
 
-## Constraints
+## Ubuntu archive (v0.3.0)
+
+- Linux runs the same stdio tools against a private SQLite archive; it does not open Windows databases or change Signal state. Windows keeps the existing Desktop backend.
+- Use `runtime/transfer.py` for explicit Windows export, Ubuntu import, or allowlisted `signal-cli` capture. See `docs/ubuntu-archive.md` for commands and limits.
+- Never commit chat bundles or archive databases, and never start capture on someone's account without approval. Test the transfer and stdio flow using synthetic data: `python -m unittest discover -s tests -v`.
+
+## Constraints for the Windows Desktop backend
 
 - **Windows only.** Decryption depends on Windows DPAPI under the current user session.
 - **Read-only.** The database is copied before opening; Signal's own files are untouched.

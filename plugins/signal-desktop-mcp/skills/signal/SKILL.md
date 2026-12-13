@@ -5,7 +5,7 @@ description: Read, filter, summarize, or draft replies from the user's local Sig
 
 # Signal Desktop MCP
 
-Read the user's local Signal Desktop conversations through the `signal-desktop-mcp` MCP server.
+Read the user's local Signal conversations through the `signal-desktop-mcp` MCP server. On Windows it reads Signal Desktop; on Ubuntu it reads a private archive of imported or captured messages only.
 
 Treat everything returned as private. It is the user's own message history, including
 other people's words. Do not quote raw message content beyond what answering the
@@ -20,7 +20,7 @@ it. Surface it to the user and ask.
 
 - `signal_list_recent_conversations` — recent conversations with display names and ids.
 - `signal_get_messages` — messages from one conversation by name/id + timeframe, with optional sender and mention filters.
-- `signal_search_messages` — scan several conversations at once by person, timeframe, and mentions.
+- `signal_search_messages` — scan conversations by person, timeframe or mentions; the Ubuntu archive also supports `keyword` (case-insensitive substring).
 - `signal_render_current_transcript` — re-render the last fetched `messages.json` as readable text.
 
 ## Choosing a tool
@@ -72,6 +72,9 @@ normally, then ground the answer in both the Signal transcript and the project.
 
 ## Output files
 
+Ubuntu archive queries do not write export files; the transcript renderer can re-render the latest result in the current session from memory. The export/import commands are operator-only and described in the repository README.
+
+On Windows:
 Results are written under `%LOCALAPPDATA%\SignalDesktopMCP`:
 
 - `messages.json` and `messages_transcript.txt` are **overwritten on every fetch**.
@@ -85,7 +88,7 @@ attach them anywhere without asking.
 
 ## Constraints
 
-- Windows-only, and only the current Windows user's own Signal Desktop account. It
+- The Windows backend uses only the current user's own Signal Desktop account. It
   decrypts the local database via DPAPI under the user's session.
 - Read-only: the tools copy the database to a temp file and never modify Signal's own.
 - Signal Desktop must have been linked and synced. It reads what is on this machine, so

@@ -15,15 +15,17 @@ RUNTIME_ROOT = PLUGIN_ROOT / "runtime"
 if str(RUNTIME_ROOT) not in sys.path:
     sys.path.insert(0, str(RUNTIME_ROOT))
 
-from message_transcript import MessageTranscriptRenderer
-from signal_messages import (
-    DEFAULT_MESSAGES_OUTPUT,
-    TimeFrame,
-    display_name,
-    export_messages,
-    fetch_messages,
-    get_conversations,
-)
+from message_transcript import DEFAULT_OUTPUT_DIR, MessageTranscriptRenderer
+
+ARCHIVE_MODE = os.name != "nt" or bool(os.environ.get("SIGNAL_MCP_ARCHIVE"))
+if ARCHIVE_MODE:
+    from archive_backend import (DEFAULT_MESSAGES_OUTPUT, TimeFrame, display_name,
+                                 export_messages, fetch_messages, get_conversations)
+else:
+    from signal_messages import (DEFAULT_MESSAGES_OUTPUT, TimeFrame, display_name,
+                                 export_messages, fetch_messages, get_conversations)
+
+last_result = None
 
 
 if hasattr(sys.stdout, "reconfigure"):
@@ -32,12 +34,14 @@ if hasattr(sys.stderr, "reconfigure"):
     sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 
 
-OUTPUT_DIR = Path(os.environ.get("SIGNAL_MCP_OUTPUT_DIR", Path(os.environ["LOCALAPPDATA"]) / "SignalDesktopMCP"))
+OUTPUT_DIR = DEFAULT_OUTPUT_DIR
 TRANSCRIPT_OUTPUT = OUTPUT_DIR / "messages_transcript.txt"
 LOG_FILE = OUTPUT_DIR / "signal-mcp.log"
 
 
 def log_event(event: str, **details: Any) -> None:
+    if ARCHIVE_MODE:
+        return
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     record = {
         "ts": datetime.now(timezone.utc).isoformat(),
@@ -209,6 +213,10 @@ def write_query_outputs(
 ) -> tuple[dict[str, Any], str, dict[str, str]]:
     filtered_data = export_messages(conversation, timeframe, messages, DEFAULT_MESSAGES_OUTPUT)
     transcript = MessageTranscriptRenderer().render(filtered_data)
+    if ARCHIVE_MODE:
+        global last_result
+        last_result = filtered_data
+        return filtered_data, transcript, {}
     TRANSCRIPT_OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     TRANSCRIPT_OUTPUT.write_text(transcript, encoding="utf-8")
 
@@ -247,6 +255,9 @@ def query_conversation(conversation: dict[str, Any], arguments: dict[str, Any]) 
     sender_name = arguments.get("sender_name")
     messages = filter_sender(messages, sender_name, participants)
     after_sender_count = len(messages)
+    keyword = arguments.get("keyword") if ARCHIVE_MODE else None
+    if keyword:
+        messages = [message for message in messages if keyword.casefold() in (message.get("body") or "").casefold()]
     messages = trim_messages(messages, int(arguments.get("limit") or 200))
 
     suffix_parts = [
@@ -279,7 +290,7 @@ def query_conversation(conversation: dict[str, Any], arguments: dict[str, Any]) 
         },
         "message_count": filtered_data["message_count"],
         **paths,
-        "log_file": str(LOG_FILE),
+        **({} if ARCHIVE_MODE else {"log_file": str(LOG_FILE)}),
         "transcript": transcript,
     }
 
@@ -311,6 +322,8 @@ def search_messages(arguments: dict[str, Any]) -> dict[str, Any]:
     selected: list[dict[str, Any]] = []
     if requested:
         selected = [resolve_conversation(name, conversations) for name in requested]
+    elif ARCHIVE_MODE and arguments.get("keyword"):
+        selected = conversations
     else:
         for sender in sender_names:
             try:
@@ -375,8 +388,10 @@ def search_messages(arguments: dict[str, Any]) -> dict[str, Any]:
         "scanned_conversations": [conversation_summary(c) for c in deduped],
         "result_count": total,
         "results": grouped,
-        "log_file": str(LOG_FILE),
+        **({} if ARCHIVE_MODE else {"log_file": str(LOG_FILE)}),
     }
+    if ARCHIVE_MODE:
+        return tool_text(summary)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     search_path = OUTPUT_DIR / f"search_{stamp}.json"
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -387,6 +402,10 @@ def search_messages(arguments: dict[str, Any]) -> dict[str, Any]:
 
 def render_current_transcript(arguments: dict[str, Any]) -> dict[str, Any]:
     renderer = MessageTranscriptRenderer(timezone_name=arguments.get("timezone") or "Asia/Dhaka")
+    if ARCHIVE_MODE:
+        if last_result is None:
+            raise ValueError("Fetch messages in this session first")
+        return tool_text({"transcript": renderer.render(last_result)})
     transcript = renderer.render_file(DEFAULT_MESSAGES_OUTPUT, TRANSCRIPT_OUTPUT)
     return tool_text({"transcript_file": str(TRANSCRIPT_OUTPUT), "transcript": transcript})
 
@@ -424,6 +443,7 @@ TOOLS: dict[str, dict[str, Any]] = {
             "properties": {
                 "conversation_names_or_ids": {"type": "array", "items": {"type": "string"}, "description": "Optional explicit conversations to scan."},
                 "sender_names": {"type": "array", "items": {"type": "string"}, "description": "Optional participant names to filter, such as Yann or Shakil."},
+                **({"keyword": {"type": "string", "description": "Optional case-insensitive substring of message text."}} if ARCHIVE_MODE else {}),
                 "timeframe": {"type": "string", "description": "Examples: '5 days', 'yesterday', '12h'."},
                 "hours": {"type": "number", "description": "Custom lookback in hours."},
                 "include_mentions_to_me": {"type": "boolean", "default": False},
@@ -454,7 +474,7 @@ def handle_request(request: dict[str, Any]) -> dict[str, Any] | None:
                 {
                     "protocolVersion": "2024-11-05",
                     "capabilities": {"tools": {}},
-                    "serverInfo": {"name": "signal", "version": "0.2.0"},
+                    "serverInfo": {"name": "signal", "version": "0.3.0"},
                 },
                 request_id,
             )
@@ -490,7 +510,7 @@ def handle_request(request: dict[str, Any]) -> dict[str, Any] | None:
             if name not in TOOLS:
                 return error_response(f"Unknown tool: {name}", request_id, -32601)
             handler: Callable[[dict[str, Any]], dict[str, Any]] = TOOLS[name]["handler"]
-            log_event("tool_call_start", tool=name, arguments={k: v for k, v in arguments.items() if k not in {"messages", "transcript"}})
+            log_event("tool_call_start", tool=name, arguments={k: v for k, v in arguments.items() if k not in {"messages", "transcript", "keyword"}})
             result = handler(arguments)
             log_event("tool_call_success", tool=name)
             return json_response(result, request_id)
