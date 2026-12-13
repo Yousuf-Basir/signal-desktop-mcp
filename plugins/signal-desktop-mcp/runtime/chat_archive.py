@@ -27,7 +27,9 @@ def protect_windows_export(path):
             raise OSError('Could not identify the exporting Windows user')
         # The file is still empty. Do not put chat data in it until its DACL is private.
         command = [str(system32 / 'icacls.exe'), str(path.absolute())]
-        for args in (['/grant:r', '*' + sid[1].decode('ascii') + ':F'], ['/inheritance:r']):
+        # Some Windows hosts add these two as explicit default ACEs.
+        for args in (['/grant:r', '*' + sid[1].decode('ascii') + ':F'], ['/inheritance:r'],
+                     ['/remove:g', '*S-1-5-18', '*S-1-5-32-544']):
             subprocess.run(command + args, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     except subprocess.SubprocessError as exc:
         raise OSError('Could not restrict Windows permissions; export stopped') from exc
