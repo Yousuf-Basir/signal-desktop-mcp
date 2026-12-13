@@ -87,9 +87,19 @@ class ArchiveTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / 'test.signal-chat.json'
             archive.export_bundle(path, {'id': 'demo'}, [{'id': 'one', 'type': 'incoming', 'timestamp': 123, 'body': 'hello'}], {})
-            check = "$acl = Get-Acl -LiteralPath $env:SIGNAL_TEST_FILE; $sid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User; $rules = @($acl.GetAccessRules($true, $true, [System.Security.Principal.SecurityIdentifier])); if (-not $acl.AreAccessRulesProtected -or $rules.Count -ne 1 -or $rules[0].IdentityReference -ne $sid) { exit 1 }"
-            subprocess.run(['pwsh.exe', '-NoProfile', '-NonInteractive', '-Command', "$ErrorActionPreference = 'Stop'; " + check],
-                           env={**os.environ, 'SIGNAL_TEST_FILE': str(path)}, check=True, timeout=20)
+            check = """
+            $ErrorActionPreference = 'Stop'
+            $acl = Get-Acl -LiteralPath $env:SIGNAL_TEST_FILE
+            $sid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+            $rules = @($acl.GetAccessRules($true, $true, [System.Security.Principal.SecurityIdentifier]) |
+                ForEach-Object { $_.IdentityReference.Value })
+            @{ protected = $acl.AreAccessRulesProtected; sid = $sid; rules = $rules; sddl = $acl.Sddl } | ConvertTo-Json -Compress
+            """
+            result = subprocess.check_output(['pwsh.exe', '-NoProfile', '-NonInteractive', '-Command', check],
+                                             env={**os.environ, 'SIGNAL_TEST_FILE': str(path)}, timeout=20)
+            acl = json.loads(result)
+            self.assertTrue(acl['protected'], acl)
+            self.assertEqual(acl['rules'], [acl['sid']], acl)
 
 
 if __name__ == '__main__':
